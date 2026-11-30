@@ -7,10 +7,25 @@ from .errors import MktgError
 VAGUE = re.compile(
     r"\b(?:make it better|not quite right|more punchy|try again|improve it|needs work)\b", re.IGNORECASE
 )
+VERBS = (
+    "cut", "lead", "add", "remove", "replace", "move", "shorten", "cite", "name", "quote",
+    "split", "explain", "clarify", "show", "delete", "rewrite",
+)
+PLACES = (
+    "headline", "first line", "opening", "call to action", "subject line", "paragraph",
+    "sentence", "caption", "hero", "meta description", "alt text",
+)
+
+
+def _inflected(verb):
+    # Reviewers write "shortened", "cutting" and "replaced" as often as the imperative.
+    if verb.endswith("e"):
+        return verb[:-1] + r"(?:e|es|ed|ing)"
+    return verb + r"(?:[a-z]?(?:s|es|ed|ing))?"
+
+
 CONCRETE = re.compile(
-    r"\b(?:cut|lead|add|remove|replace|move|shorten|cite|name|quote|split|"
-    r"explain|clarify|show|delete|rewrite|headline|first line|opening|"
-    r"call to action|subject line|paragraph|caption|hero|meta description|alt text)\b",
+    r"\b(?:" + "|".join(_inflected(v) for v in VERBS) + r"|" + "|".join(re.escape(p) for p in PLACES) + r")s?\b",
     re.IGNORECASE,
 )
 

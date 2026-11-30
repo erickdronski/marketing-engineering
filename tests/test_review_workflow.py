@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from mktgkit import claims, frontmatter, gate, ledger, permissions, queue, workspace
+from mktgkit import claims, feedback, frontmatter, gate, ledger, permissions, queue, workspace
 from mktgkit.errors import MktgError
 
 
@@ -118,6 +118,14 @@ class ReviewWorkflow(unittest.TestCase):
             [n for _, n in claims.extract_figures("€5k, 5 months, 5 monthly, 5 hrs")], ["€5k", "5mo", "5h"]
         )
 
+    def test_hyphenated_units_are_figures(self):
+        # "a 38-minute saving" is the same claim as "38 minutes saved"; a hyphen must not hide it.
+        self.assertEqual(
+            [n for _, n in claims.extract_figures("A 38-minute saving on a 10-day trial, 3-month plan.")],
+            ["38min", "10d", "3mo"],
+        )
+        self.assertEqual(claims.extract_figures("Q-0001 shipped 2026-11-20 to a 10-km area."), [])
+
     def test_claim_requires_evidence_and_signoff(self):
         self.draft("Save 38 minutes in dispatch.", claims=["C-001"])
         self.assertIn("not signed off", self.denied(1, "queue", "submit", "drafts/item.md"))
@@ -221,6 +229,17 @@ class ReviewWorkflow(unittest.TestCase):
         self.assertIn("changed", self.denied(1, "gate", "check", "--item", key))
         self.md(i.path, dict(i.fields, claims=["C-001"]), i.body)
         self.assertIn("metadata", self.denied(1, "gate", "check", "--item", key))
+
+    def test_feedback_accepts_inflected_edits(self):
+        # Reviewers write past tense and -ing forms as often as imperatives.
+        for text in (
+            "Shortened sentences would still bury the point here.",
+            "Cutting the second paragraph keeps the offer visible.",
+            "The replaced headline still promises too much.",
+        ):
+            feedback.validate(text)
+        with self.assertRaises(MktgError):
+            feedback.validate("I am just not feeling this one at all.")
 
     def test_specific_feedback_and_version_boundary(self):
         key = self.submit()
