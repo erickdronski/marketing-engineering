@@ -6,6 +6,13 @@ The orchestrator assigns deliverables in `batches/`. Channel owners prepare one 
 
 Use the warehouse to investigate outcomes. Carry source dates, numerator, denominator and missing attribution into a report. If required inputs are stale, refresh them before making the decision. Keep unsent drafts, approvals, external delivery receipts and observed outcomes distinct.
 
+## Rules every agent follows
+
+- Never pass `--override-attendance`. It exists for a reviewer whose own terminal is misdetected as an agent's, and every use is recorded in the ledger. If a decision is refused, hand it to the reviewer.
+- A figure is a number with a unit or a currency sign: `38 minutes`, `27%`, `3x`, `$1,200`, a `10-day` trial. Every figure in a draft needs a signed-off claim listed in its `claims` field. Bare and spelled-out numbers are not checked; that is not permission to use them for results nobody signed off. Run `mktgkit claims check drafts/<draft>.md` before submitting.
+- Name yourself in the ledger. Pass `--by` with your role (`orchestrator`, `content`, `seo-aeo`, `research`, `draft`, `visuals` or `track`) when you submit, resubmit or record a delivery, so the history shows which agent did what.
+- If the warehouse MCP tools are not available, use `mktgkit warehouse query "SELECT ..."` and `mktgkit warehouse freshness`. They apply the same read-only rules and report the same table ages.
+
 ## Who operates each part
 
 - The orchestrator owns the batch brief and dependencies. The active channel owners own their queue items.
