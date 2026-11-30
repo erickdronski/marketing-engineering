@@ -21,3 +21,9 @@ CREATE VIEW attribution_coverage AS
 SELECT COUNT(*) AS signups, COUNT(campaign_id) AS with_campaign_id,
        ROUND(1.0 * COUNT(campaign_id) / NULLIF(COUNT(*), 0), 4) AS share_with_campaign_id
 FROM signups;
+
+-- Each signup with the source and medium of the session that brought it. Goals that count
+-- signups by channel read this view; a signup without a matching session keeps a NULL source.
+CREATE VIEW signup_sources AS
+SELECT s.signup_id, s.signed_up_at, s.plan, s.campaign_id, w.source, w.medium
+FROM signups s LEFT JOIN web_sessions w ON w.session_id = s.session_id;

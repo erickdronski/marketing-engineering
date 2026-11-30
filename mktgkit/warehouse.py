@@ -20,7 +20,7 @@ from .errors import MktgError
 from .workspace import clock, config, parse_time, scoped
 
 TABLES = ("web_sessions", "posts", "ad_spend", "email_events", "signups", "load_log")
-VIEWS = ("campaign_performance", "attribution_coverage")
+VIEWS = ("campaign_performance", "attribution_coverage", "signup_sources")
 MAX_ROWS = 1000
 SAFE_FUNCTIONS = frozenset(
     [

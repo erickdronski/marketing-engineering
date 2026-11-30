@@ -81,7 +81,10 @@ class MCPTests(unittest.TestCase):
         self.assertEqual(data["structuredContent"]["tables"], ["signups"])
         self.assertIn("9 h old", data["content"][0]["text"])
         self.assertFalse(data["isError"])
-        self.assertEqual(len(self.call("list_tables")["result"]["structuredContent"]["tables"]), 8)
+        self.assertEqual(
+            len(self.call("list_tables")["result"]["structuredContent"]["tables"]),
+            len(warehouse.TABLES + warehouse.VIEWS),
+        )
         self.assertEqual(self.call("describe_table", name_renamed="x")["result"]["isError"], True)
         self.assertTrue(self.call("query", sql="DROP TABLE signups")["result"]["isError"])
         self.assertTrue(self.call("query")["result"]["isError"])

@@ -40,6 +40,21 @@ class WarehouseTests(unittest.TestCase):
         self.assertIsNone(result.rows[-1][-1])
         self.assertIn("57 h old, limit 26 h) STALE", warehouse.footer(result.freshness))
 
+    def test_goal_g1_is_measurable_from_the_table_it_names(self):
+        # G1 counts signups by the source of the session that brought them. signups has no
+        # source column, so the goal names a view that joins it to web_sessions.
+        goals = (ROOT / "examples/wrenfield/goals.md").read_text(encoding="utf-8")
+        row = next(line for line in goals.splitlines() if line.startswith("| G1 "))
+        self.assertEqual([c.strip() for c in row.strip("|").split("|")][3], "signup_sources")
+        warehouse.build(self.root)
+        result = warehouse.query(
+            self.root, "SELECT COUNT(*) FROM signup_sources WHERE source IN ('organic', 'ai_answer')"
+        )
+        self.assertEqual(result.tables, ["signups", "web_sessions"])
+        self.assertGreater(result.rows[0][0], 0)
+        total = warehouse.query(self.root, "SELECT COUNT(*) FROM signup_sources").rows[0][0]
+        self.assertEqual(total, 125, "every signup appears once, with or without a session")
+
     def test_rebuild_preserves_previous_data_after_schema_or_input_error(self):
         warehouse.build(self.root)
         target = self.root / "warehouse/seed/signups.csv"
