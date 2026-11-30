@@ -26,9 +26,7 @@ class WorkspaceResourcesTest(unittest.TestCase):
                 self.assertIn("mktgkit claims check", text)
                 self.assertIn("--by", text)
                 self.assertIn("mktgkit warehouse query", text)
-        self.assertEqual(
-            (TEMPLATE / "AGENTS.md").read_bytes(), (EXAMPLE / "AGENTS.md").read_bytes()
-        )
+        self.assertEqual((TEMPLATE / "AGENTS.md").read_bytes(), (EXAMPLE / "AGENTS.md").read_bytes())
 
     def test_all_role_wrappers_point_to_the_matching_canonical_definition(self):
         roles = sorted((EXAMPLE / "agents").rglob("*.md"))

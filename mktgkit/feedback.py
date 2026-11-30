@@ -8,12 +8,35 @@ VAGUE = re.compile(
     r"\b(?:make it better|not quite right|more punchy|try again|improve it|needs work)\b", re.IGNORECASE
 )
 VERBS = (
-    "cut", "lead", "add", "remove", "replace", "move", "shorten", "cite", "name", "quote",
-    "split", "explain", "clarify", "show", "delete", "rewrite",
+    "cut",
+    "lead",
+    "add",
+    "remove",
+    "replace",
+    "move",
+    "shorten",
+    "cite",
+    "name",
+    "quote",
+    "split",
+    "explain",
+    "clarify",
+    "show",
+    "delete",
+    "rewrite",
 )
 PLACES = (
-    "headline", "first line", "opening", "call to action", "subject line", "paragraph",
-    "sentence", "caption", "hero", "meta description", "alt text",
+    "headline",
+    "first line",
+    "opening",
+    "call to action",
+    "subject line",
+    "paragraph",
+    "sentence",
+    "caption",
+    "hero",
+    "meta description",
+    "alt text",
 )
 
 
@@ -25,7 +48,11 @@ def _inflected(verb):
 
 
 CONCRETE = re.compile(
-    r"\b(?:" + "|".join(_inflected(v) for v in VERBS) + r"|" + "|".join(re.escape(p) for p in PLACES) + r")s?\b",
+    r"\b(?:"
+    + "|".join(_inflected(v) for v in VERBS)
+    + r"|"
+    + "|".join(re.escape(p) for p in PLACES)
+    + r")s?\b",
     re.IGNORECASE,
 )
 
