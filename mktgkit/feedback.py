@@ -44,7 +44,8 @@ def _inflected(verb):
     # Reviewers write "shortened", "cutting" and "replaced" as often as the imperative.
     if verb.endswith("e"):
         return verb[:-1] + r"(?:e|es|ed|ing)"
-    return verb + r"(?:[a-z]?(?:s|es|ed|ing))?"
+    # Only the verb's own last letter may double (cut → cutting), so "address" is not "add".
+    return verb + r"(?:s|es|ed|ing|" + re.escape(verb[-1]) + r"(?:ed|ing))?"
 
 
 CONCRETE = re.compile(

@@ -238,8 +238,9 @@ class ReviewWorkflow(unittest.TestCase):
             "The replaced headline still promises too much.",
         ):
             feedback.validate(text)
-        with self.assertRaises(MktgError):
-            feedback.validate("I am just not feeling this one at all.")
+        for vague in ("I am just not feeling this one at all.", "Please address this one better now."):
+            with self.assertRaises(MktgError):
+                feedback.validate(vague)
 
     def test_specific_feedback_and_version_boundary(self):
         key = self.submit()
