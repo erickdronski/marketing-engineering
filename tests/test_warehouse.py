@@ -55,6 +55,20 @@ class WarehouseTests(unittest.TestCase):
         total = warehouse.query(self.root, "SELECT COUNT(*) FROM signup_sources").rows[0][0]
         self.assertEqual(total, 125, "every signup appears once, with or without a session")
 
+    def test_existing_workspace_keeps_its_view_definitions_on_upgrade(self):
+        views = self.root / "warehouse/views.sql"
+        old = views.read_bytes()
+        self.assertNotIn(b"signup_sources", old)
+        warehouse.build(self.root)
+        self.assertEqual(views.read_bytes(), old)
+        self.assertEqual(warehouse.query(self.root, "SELECT COUNT(*) FROM signup_sources").rows, [[125]])
+
+        # A client can already have a narrower reporting view. Preserve it when rebuilding.
+        with views.open("a", encoding="utf-8") as f:
+            f.write("\nCREATE VIEW signup_sources AS SELECT signup_id FROM signups WHERE plan='enterprise';")
+        warehouse.build(self.root)
+        self.assertEqual(warehouse.query(self.root, "SELECT COUNT(*) FROM signup_sources").rows, [[0]])
+
     def test_rebuild_preserves_previous_data_after_schema_or_input_error(self):
         warehouse.build(self.root)
         target = self.root / "warehouse/seed/signups.csv"

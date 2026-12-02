@@ -182,6 +182,13 @@ def _import_snapshot(conn, root):
             conn.set_authorizer(_schema_policy)
             conn.executescript(scoped(root, relative).read_text(encoding="utf-8"))
             conn.set_authorizer(_trusted_statement)
+        # Older client workspaces keep their own views.sql. Add the new built-in view
+        # to the generated database without replacing a client-defined view or source file.
+        conn.execute("""
+            CREATE VIEW IF NOT EXISTS signup_sources AS
+            SELECT s.signup_id, s.signed_up_at, s.plan, s.campaign_id, w.source, w.medium
+            FROM signups s LEFT JOIN web_sessions w ON w.session_id = s.session_id
+        """)
         counts = {table: _load_csv(conn, root, table) for table in TABLES}
         for table in TABLES[:-1]:
             _source_load(conn, table, counts[table])

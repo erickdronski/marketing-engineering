@@ -34,17 +34,9 @@ def inspect(root, now):
         errors.append("agents/orchestrator.md: missing agent definition")
     if not any(scoped(root, "agents/channels").glob("*.md")):
         errors.append("agents/channels: define at least one channel owner")
-    if all(
-        scoped(root, name).is_file() for name in ("goals.md", "warehouse/schema.sql", "warehouse/views.sql")
-    ):
-        schema = "\n".join(
-            scoped(root, name).read_text(encoding="utf-8")
-            for name in ("warehouse/schema.sql", "warehouse/views.sql")
-        )
-        tables = {
-            name.lower()
-            for name in re.findall(r"(?i)CREATE\s+(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)", schema)
-        }
+    if scoped(root, "goals.md").is_file():
+        # Import validation below checks that these tables and views actually build.
+        tables = warehouse.TABLES + warehouse.VIEWS
         for line in scoped(root, "goals.md").read_text(encoding="utf-8").splitlines():
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if re.fullmatch(r"G-?\d+", cells[0], re.IGNORECASE):
