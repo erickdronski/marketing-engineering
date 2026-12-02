@@ -23,7 +23,12 @@ def command_problems(text):
             for prefix in ("python3 -m mktgkit ", "python -m mktgkit ", "py -m mktgkit ", "mktgkit "):
                 if not line.startswith(prefix):
                     continue
-                argv = shlex.split(re.split(r"\s(?:\||<|>|#|&&)\s", line[len(prefix) :])[0])
+                # Shell operators inside a quoted SQL query are part of the argument.
+                argv = []
+                for arg in shlex.split(line[len(prefix) :], comments=True):
+                    if arg in ("|", "<", ">", "&&"):
+                        break
+                    argv.append(arg)
                 sink = io.StringIO()
                 try:
                     with contextlib.redirect_stderr(sink), contextlib.redirect_stdout(sink):
@@ -76,6 +81,28 @@ class DistributionTests(unittest.TestCase):
             if d.exists()
         }
         self.assertEqual({k: v for k, v in found.items() if v}, {})
+
+    def test_consultant_readout_matches_documented_commands(self):
+        guide = (ROOT / "docs/consulting/content-campaign-review.md").read_text(encoding="utf-8")
+        lines = [line for line in guide.splitlines() if line.startswith("mktgkit ")]
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = str(Path(temp) / "practice")
+            results = []
+            for line in lines:
+                args = [workspace if arg == "practice" else arg for arg in shlex.split(line)[1:]]
+                out, err = io.StringIO(), io.StringIO()
+                code = cli.main(args, stdout=out, stderr=err)
+                result = out.getvalue()
+                if args[:2] == ["warehouse", "freshness"]:
+                    self.assertEqual(code, 5, line)
+                    self.assertIn("STALE", result)
+                else:
+                    self.assertEqual(code, 0, err.getvalue())
+                if args[:2] == ["warehouse", "query"]:
+                    results.append(result.splitlines()[1])
+            self.assertEqual(results, ["1 | 0", "26 | 10", "125 | 76 | 0.608"])
+            for row in results:
+                self.assertIn(f"`{row}`", guide)
 
     def test_documentation_assets_and_links(self):
         for mode in ["light", "dark"]:

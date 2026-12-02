@@ -1,3 +1,3 @@
 """Local tools for running a marketing review workspace."""
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

@@ -4,7 +4,7 @@ Marketing engineering is the work of connecting a business goal to the data, sof
 
 This repository distills how I organize marketing work at Precision Algorithms into a new toolkit for consultants and small teams. It includes a client workspace, an offline Python command called `mktgkit`, and a worked engagement you can inspect from brief to decision. The example company and its results are fictional.
 
-**[Run the example](#run-the-example) · [Deliver a client engagement](docs/consulting/README.md) · [Reconcile form and CRM exports](recipes/lead-handoff/README.md)**
+**[See the content campaign review](docs/consulting/content-campaign-review.md) · [Run the example](#run-the-example) · [Deliver a client engagement](docs/consulting/README.md)**
 
 ## Run the example
 
@@ -50,7 +50,7 @@ mktgkit queue list -w practice
 mktgkit queue render --out out/queue.html -w practice
 ```
 
-To install a fixed version without cloning, use the [release wheel](https://github.com/erickdronski/marketing-engineering/releases/latest) in a virtual environment or run `python -m pip install "git+https://github.com/erickdronski/marketing-engineering.git@v0.1.1"`. The full consultant guide and standalone reconciliation recipe live in the repository.
+To install a fixed version without cloning, use the [release wheel](https://github.com/erickdronski/marketing-engineering/releases/latest) in a virtual environment or run `python -m pip install "git+https://github.com/erickdronski/marketing-engineering.git@v0.1.2"`. The full consultant guide and standalone reconciliation recipe live in the repository.
 
 Open `practice/out/queue.html` for a read-only board. Start client engagements with the blank workspace. Keep client exports, drafts and approvals in the client's access-controlled storage. [Workspace guide](docs/workspace.md) · [Engagement brief](docs/consulting/engagement-brief.md) · [Handoff checklist](docs/consulting/handoff.md)
 
