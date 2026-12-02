@@ -33,7 +33,7 @@ NUMBER = r"[-+−]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 UNIT = r"(?:percent|thousands?|millions?|billions?|mins?|minutes?|hrs?|hours?|days?|weeks?|months?|years?|bn|[xkm])(?!\w)|[%×]"
 FIGURE = re.compile(
     r"(?<![\w.,])(?:(?P<currency>[$€£])\s*(?P<money>" + NUMBER + r")(?:\s*(?P<scale>" + UNIT + r"))?"
-    r"|(?P<number>" + NUMBER + r")\s*(?P<unit>" + UNIT + r"))",
+    r"|(?P<number>" + NUMBER + r")(?:\s*|-)(?P<unit>" + UNIT + r"))",
     re.IGNORECASE,
 )
 

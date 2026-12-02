@@ -16,6 +16,18 @@ TEMPLATE = ROOT / "mktgkit" / "template"
 
 
 class WorkspaceResourcesTest(unittest.TestCase):
+    def test_shared_instructions_answer_what_an_agent_cannot_infer(self):
+        # Gaps a fresh agent hit when it ran the example from these files alone.
+        for root in (TEMPLATE, EXAMPLE):
+            text = (root / "AGENTS.md").read_text(encoding="utf-8")
+            with self.subTest(workspace=root.name):
+                self.assertIn("Never pass `--override-attendance`", text)
+                self.assertIn("A figure is a number with a unit or a currency sign", text)
+                self.assertIn("mktgkit claims check", text)
+                self.assertIn("--by", text)
+                self.assertIn("mktgkit warehouse query", text)
+        self.assertEqual((TEMPLATE / "AGENTS.md").read_bytes(), (EXAMPLE / "AGENTS.md").read_bytes())
+
     def test_all_role_wrappers_point_to_the_matching_canonical_definition(self):
         roles = sorted((EXAMPLE / "agents").rglob("*.md"))
         self.assertEqual(len(roles), 9)

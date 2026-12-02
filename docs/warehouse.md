@@ -23,6 +23,8 @@ The synthetic exports contain **125 signups**. **76** carry a campaign identifie
 5. Run `mktgkit warehouse build -w CLIENT`. A count mismatch reports both totals, returns exit code 1 and keeps the previous database. Review the source export and its log, then rebuild. Rebuilding alone preserves the source timestamps. Then run `mktgkit warehouse freshness --require-fresh -w CLIENT`. A missing, future-dated or overdue load returns exit code 5. Edit `warehouse/freshness.json` to match each client's ingestion cadence.
 6. Review coverage and gaps before using a campaign-level rate in a recommendation. The spend view joins totals after aggregating each source by campaign; this prevents one signup or session from multiplying spend. Unrecorded spend and cost with a zero denominator display as an em dash.
 
+The rebuilt warehouse includes three reporting views. Existing workspaces gain the default `signup_sources` view on rebuild, preserving their own SQL files and any definition they already supply for that view. `campaign_performance` reports spend, sessions, signups and cost per signup by campaign. `attribution_coverage` reports how many signups carry a campaign ID. `signup_sources` gives each signup the source and medium of the session that brought it, so a goal that counts signups by channel can name a view that actually holds the number.
+
 | Table | One row represents |
 |---|---|
 | web_sessions | One visit, keyed by session_id |

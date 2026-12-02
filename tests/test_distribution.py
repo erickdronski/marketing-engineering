@@ -1,6 +1,9 @@
+import argparse
 import ast
+import contextlib
 import io
 import re
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +12,35 @@ from mktgkit import __version__, cli
 from tools.render_system_map import drawing
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def command_problems(text):
+    """Documented mktgkit commands in shell blocks that the real parser rejects."""
+    problems = []
+    for block in re.findall(r"```(?:sh|bash|shell|console)\n(.*?)```", text, re.DOTALL):
+        for line in re.sub(r"\\\n\s*", " ", block).splitlines():
+            line = line.strip()
+            for prefix in ("python3 -m mktgkit ", "python -m mktgkit ", "py -m mktgkit ", "mktgkit "):
+                if not line.startswith(prefix):
+                    continue
+                # Shell operators inside a quoted SQL query are part of the argument.
+                argv = []
+                for arg in shlex.split(line[len(prefix) :], comments=True):
+                    if arg in ("|", "<", ">", "&&"):
+                        break
+                    argv.append(arg)
+                sink = io.StringIO()
+                try:
+                    with contextlib.redirect_stderr(sink), contextlib.redirect_stdout(sink):
+                        common = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+                        cli._common(common)
+                        _, rest = common.parse_known_args(argv)
+                        cli.build_parser().parse_args(rest)
+                except SystemExit as stop:
+                    if stop.code:
+                        problems.append(line)
+                break
+    return problems
 
 
 class DistributionTests(unittest.TestCase):
@@ -29,6 +61,48 @@ class DistributionTests(unittest.TestCase):
         for excerpt in re.findall(r"\x60{3}text\n(.*?)\n\x60{3}", readme, flags=re.DOTALL):
             self.assertIn(excerpt, outputs[0])
         self.assertIn("Allowed Q-0004", outputs[0])
+
+    def test_documented_commands_parse(self):
+        # A flag renamed in the CLI but not in the docs costs a reader a failed run.
+        self.assertEqual(
+            command_problems("```sh\nmktgkit queue approve Q-0001 --bogus\n```\n"),
+            ["mktgkit queue approve Q-0001 --bogus"],
+        )
+        docs = [
+            ROOT / "README.md",
+            ROOT / "CONTRIBUTING.md",
+            *(ROOT / "docs").rglob("*.md"),
+            *(ROOT / "recipes").rglob("*.md"),
+            *(ROOT / "examples").rglob("README.md"),
+        ]
+        found = {
+            str(d.relative_to(ROOT)): command_problems(d.read_text(encoding="utf-8"))
+            for d in docs
+            if d.exists()
+        }
+        self.assertEqual({k: v for k, v in found.items() if v}, {})
+
+    def test_consultant_readout_matches_documented_commands(self):
+        guide = (ROOT / "docs/consulting/content-campaign-review.md").read_text(encoding="utf-8")
+        lines = [line for line in guide.splitlines() if line.startswith("mktgkit ")]
+        with tempfile.TemporaryDirectory() as temp:
+            workspace = str(Path(temp) / "practice")
+            results = []
+            for line in lines:
+                args = [workspace if arg == "practice" else arg for arg in shlex.split(line)[1:]]
+                out, err = io.StringIO(), io.StringIO()
+                code = cli.main(args, stdout=out, stderr=err)
+                result = out.getvalue()
+                if args[:2] == ["warehouse", "freshness"]:
+                    self.assertEqual(code, 5, line)
+                    self.assertIn("STALE", result)
+                else:
+                    self.assertEqual(code, 0, err.getvalue())
+                if args[:2] == ["warehouse", "query"]:
+                    results.append(result.splitlines()[1])
+            self.assertEqual(results, ["1 | 0", "26 | 10", "125 | 76 | 0.608"])
+            for row in results:
+                self.assertIn(f"`{row}`", guide)
 
     def test_documentation_assets_and_links(self):
         for mode in ["light", "dark"]:
