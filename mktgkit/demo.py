@@ -92,4 +92,32 @@ def replay(stdout):
             f"Knowledge base · {len(graph['nodes'])} linked or recorded notes; {len(graph['edges'])} connections.",
             file=stdout,
         )
+        root = scaffold.init(Path(temporary) / "closeout", example=True, after_launch=True)
+        run(
+            "Operator", "Reconcile the fictional launch to booked onboarding work", ["campaign", "routes-nov"]
+        )
     return 0
+
+
+def record_launch(root):
+    """Advance only a new fictional workspace. Record local receipts without publishing."""
+    from . import gate, queue
+    from .workspace import config, parse_time
+
+    for key, stamp, url in (
+        ("Q-0001", "2026-11-20T16:00:00Z", "https://example.org/routes"),
+        ("Q-0002", "2026-11-20T17:00:00Z", "https://example.org/posts/routes-nov"),
+    ):
+        gate.mark_live(root, queue.get(root, key), url, {"by": "operator-fixture"}, parse_time(stamp))
+
+    seed = root / "warehouse/seed"
+    with (seed / "posts.csv").open("a", encoding="utf-8") as stream:
+        stream.write(
+            "post-02,Q-0002,content,https://example.org/posts/routes-nov,2026-11-20T17:00:00Z,912,48\n"
+        )
+    with (seed / "load_log.csv").open("a", encoding="utf-8") as stream:
+        stream.write("posts,2026-12-04T06:00:00Z,2,synthetic CSV\n")
+    data = config(root)
+    data["fictional"] = True
+    data["now"] = "2026-12-04T09:00:00Z"
+    (root / "mktgkit.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

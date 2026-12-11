@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Follow the same Wrenfield release through a fictional post-launch booking review. `mktgkit init closeout --example --after-launch` prepares the follow-up. `mktgkit campaign routes-nov -w closeout --out out/review` writes a portable HTML report, operator CSV and JSON evidence.
+- Verify campaign IDs, copy approval, publication receipts and booking history before attributing contract value. Use `--require-ready` to pause automation for unresolved attribution, incomplete windows and empty cohorts.
+- A recorded incident on an upstream page now holds dependent posts. Check the board and `hold_reason` in queue JSON.
+- Whitespace-only campaign IDs count as missing. Spend without a usable ID stops a rebuild and preserves the prior snapshot. Rebuild any older snapshot flagged by the toolkit.
+
 ## 0.1.2
 
 A worked content campaign review connects the approved copy with its publication record, weekly trial signups and a budget decision. Rebuild an existing warehouse to gain the `signup_sources` view. Client files and existing custom definitions stay intact. Draft checks now cover hyphenated units such as “38-minute” and recognize more forms of actionable editor feedback.

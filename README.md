@@ -4,7 +4,7 @@ Marketing engineering is the work of connecting a business goal to the data, sof
 
 This repository distills how I organize marketing work at Precision Algorithms into a new toolkit for consultants and small teams. It includes a client workspace, an offline Python command called `mktgkit`, and a worked engagement you can inspect from brief to decision. The example company and its results are fictional.
 
-**[See the content campaign review](docs/consulting/content-campaign-review.md) · [Run the example](#run-the-example) · [Deliver a client engagement](docs/consulting/README.md)**
+**[Trace a launch to booked work](docs/consulting/booked-work.md) · [Run the example](#run-the-example) · [Deliver a client engagement](docs/consulting/README.md)**
 
 ## Run the example
 
@@ -35,6 +35,24 @@ signups | with_campaign_id | share_with_campaign_id
 
 Of 125 synthetic signups, 76 carried a campaign ID. The other 49 stay unattributed. A separate ad-spend export is stale. Those two facts change what a consultant can responsibly say about campaign performance. [Example workspace](examples/wrenfield) · [Warehouse and freshness rules](docs/warehouse.md)
 
+### Trace a campaign to booked revenue
+
+The follow-up tracks one launch from a [brief](examples/wrenfield/batches/B-001-routes-release.md) through [approved copy](examples/wrenfield/queue/Q-0002-route-planning-launch-post.md), a fictional publication receipt and two CSV exports. The demo reports the following result.
+
+```text
+4 booked / 6 mature requests · $3,499.95 booked
+$2,149.95 matched to campaign · $1,350.00 held for review
+```
+
+Run these commands in the clone to make the client handoff.
+
+```sh
+python3 -m mktgkit init closeout --example --after-launch
+python3 -m mktgkit campaign routes-nov -w closeout --out out/review
+```
+
+Open `closeout/out/review/report.html`. Tracking needs to verify one missing source and a conflicting campaign ID. Each request has an owner and next step in `worklist.csv`. Booked value measures active contracts. Cash collections and incremental impact need separate evidence. [Reconcile every dollar and adapt the example](docs/consulting/booked-work.md)
+
 ### Trace quote requests to bookings
 
 The separate [lead handoff recipe](recipes/lead-handoff/README.md) matches two CSV exports by request ID. Run it from the same clone.
@@ -64,7 +82,7 @@ mktgkit queue list -w practice
 mktgkit queue render --out out/queue.html -w practice
 ```
 
-To install a fixed version without cloning, use the [release wheel](https://github.com/erickdronski/marketing-engineering/releases/latest) in a virtual environment or run `python -m pip install "git+https://github.com/erickdronski/marketing-engineering.git@v0.1.2"`. The full consultant guide and standalone reconciliation recipe live in the repository.
+To install a fixed version without cloning, use the [release wheel](https://github.com/erickdronski/marketing-engineering/releases/latest) in a virtual environment or run `python -m pip install "git+https://github.com/erickdronski/marketing-engineering.git@v0.2.0"`. The full consultant guide and standalone reconciliation recipe live in the repository.
 
 Open `practice/out/queue.html` for a read-only board. Start client engagements with the blank workspace. Keep client exports, drafts and approvals in the client's access-controlled storage. [Workspace guide](docs/workspace.md) · [Engagement brief](docs/consulting/engagement-brief.md) · [Handoff checklist](docs/consulting/handoff.md)
 

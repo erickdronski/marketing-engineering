@@ -8,6 +8,8 @@ python -m mktgkit demo
 python -m mktgkit init practice --example
 python -m mktgkit warehouse build -w practice
 python -m mktgkit check -w practice
+python -m mktgkit init closeout --example --after-launch
+python -m mktgkit campaign routes-nov -w closeout --out out/review
 ```
 
 The example intentionally contains dated research and a stale spend export. Its check should report warnings and zero errors. Run the same workflow from a wheel in a fresh virtual environment when changing package data. Run Ruff for lint and formatting. The CI workflow checks multiple Python versions, Windows and macOS.

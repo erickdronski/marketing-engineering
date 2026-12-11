@@ -1,0 +1,14 @@
+{
+  "campaign_id": "routes-nov",
+  "question": "How much booked onboarding work can we trace to the route-planning launch?",
+  "batch": "B-001",
+  "queue_id": "Q-0002",
+  "version": 2,
+  "landing_url": "https://example.org/routes?utm_id=routes-nov&utm_source=linkedin&utm_medium=social",
+  "start": "2026-11-21",
+  "end": "2026-11-26",
+  "window_days": 7,
+  "through": "2026-12-03",
+  "request_rows": 8,
+  "booking_rows": 7
+}

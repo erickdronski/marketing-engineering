@@ -424,3 +424,19 @@ def register(subparsers):
         command.add_argument("--require-fresh", action="store_true")
     for command in (create, select, ages):
         command.set_defaults(handler=_command)
+
+
+def verify_post(root, item, channel, url, published, now):
+    """Check the current exports even if an earlier warehouse snapshot remains on disk."""
+    with closing(sqlite3.connect("")) as conn:
+        _import_snapshot(conn, root)
+        matches = conn.execute(
+            "SELECT channel, url, published_at FROM posts WHERE queue_id = ?", (item,)
+        ).fetchall()
+        loaded = _source_load(conn, "posts")
+    if len(matches) != 1 or matches[0][:2] != (channel, url) or parse_time(matches[0][2]) != published:
+        raise MktgError(
+            f"{item} needs one matching receipt in posts.csv. Ask the channel owner to verify publication."
+        )
+    if not loaded or not published <= parse_time(loaded) <= now:
+        raise MktgError("Check the posts export timestamp against publication and the workspace clock.")
