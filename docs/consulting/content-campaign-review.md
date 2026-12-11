@@ -9,6 +9,8 @@
 | How far are we from the acquisition goal? | In the last full Monday–Sunday week, 9–15 November UTC, 10 of 26 recorded trials came through organic search or AI answers. The [goal](../../examples/wrenfield/goals.md) is 45 such trials per week by 15 January. | Use 10 as a baseline for weekly tracking. This week predates verified publication of the announcement. |
 | Should we increase spend? | Across the full export, only 76 of 125 signups carry a campaign ID. The ad-spend export is 57 hours old against a 26-hour limit. | Hold the budget decision. Tracking refreshes spend and checks the missing campaign IDs. A claim about the extra trials caused by distribution would also need a comparison group. |
 
+The [4 December follow-up](booked-work.md) continues the same fictional campaign after publication and reconciles booked work to the launch.
+
 ## Reproduce the readout
 
 Install the [release wheel](https://github.com/erickdronski/marketing-engineering/releases/latest) in a virtual environment and run the following from an empty directory. The example uses a fixed clock and synthetic exports.

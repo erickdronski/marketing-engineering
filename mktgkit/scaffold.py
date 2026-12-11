@@ -27,7 +27,9 @@ DIRS = (
 )
 
 
-def init(target, *, name=None, example=False):
+def init(target, *, name=None, example=False, after_launch=False):
+    if after_launch and not example:
+        raise MktgError("--after-launch requires --example")
     target = Path(target).absolute()
     if target.is_symlink() or (target.exists() and (not target.is_dir() or any(target.iterdir()))):
         raise MktgError("destination must be new or empty", path=target.name)
@@ -58,6 +60,10 @@ def init(target, *, name=None, example=False):
         if not example or name:
             data["name"] = name or target.name
             cfg.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        if after_launch:
+            from .demo import record_launch
+
+            record_launch(build)
         if target.exists():
             target.rmdir()
         build.rename(target)

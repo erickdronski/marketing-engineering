@@ -1,0 +1,8 @@
+booking_id,request_id,campaign_id,booked_on,updated_on,status,booked_usd
+B1,R1,routes-nov,2026-11-21,2026-11-21,booked,1250.00
+B1,R1,routes-nov,2026-11-21,2026-11-26,rescheduled,1250.00
+B2,R2,routes-nov,2026-11-23,2026-11-23,booked,899.95
+B3,R3,routes-nov,2026-11-24,2026-11-24,booked,600.00
+B4,R4,autumn,2026-11-25,2026-11-25,booked,750.00
+B7,R7,routes-nov,2026-11-27,2026-11-27,booked,500.00
+B7,R7,routes-nov,2026-11-27,2026-12-01,cancelled,500.00

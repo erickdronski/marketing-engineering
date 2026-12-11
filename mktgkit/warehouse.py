@@ -134,6 +134,7 @@ def _schema_policy(action, first, second, database, source):
 
 def _load_csv(connection, root, table):
     columns = [r[1] for r in connection.execute('PRAGMA table_info("' + table + '")')]
+    campaign = columns.index("campaign_id") if "campaign_id" in columns else None
     relative = "warehouse/seed/" + table + ".csv"
     insert = "INSERT INTO " + table + " VALUES (" + ",".join("?" for _ in columns) + ")"
     with scoped(root, relative).open(encoding="utf-8-sig", newline="") as source:
@@ -145,6 +146,8 @@ def _load_csv(connection, root, table):
             try:
                 if len(row) != len(columns):
                     raise ValueError(f"expected {len(columns)} columns")
+                if campaign is not None and not row[campaign].strip():
+                    row[campaign] = ""
                 if table == "load_log":
                     # Canonical UTC makes SQL timestamp ordering chronological.
                     stamp = parse_time(row[1])
@@ -157,6 +160,19 @@ def _load_csv(connection, root, table):
 
 
 def _source_load(conn, table, actual_count=None):
+    # Older snapshots counted whitespace as a campaign. Check those once per source
+    # read until the next rebuild, without scanning every row on new installations.
+    if actual_count is None and conn.execute("PRAGMA user_version").fetchone()[0] == 0:
+        columns = [r[1] for r in conn.execute("PRAGMA table_info(" + table + ")")]
+        if "campaign_id" in columns:
+            ids = conn.execute(
+                "SELECT CAST(campaign_id AS TEXT) FROM " + table + " WHERE campaign_id IS NOT NULL"
+            )
+            if any(not value.strip() for (value,) in ids):
+                raise MktgError(
+                    f"{table} has a blank campaign_id in an older snapshot",
+                    fix="Run mktgkit warehouse build to refresh campaign attribution.",
+                )
     latest = conn.execute(
         "SELECT loaded_at, row_count FROM load_log WHERE table_name = ? ORDER BY loaded_at DESC LIMIT 1",
         (table,),
@@ -194,6 +210,7 @@ def _import_snapshot(conn, root):
             _source_load(conn, table, counts[table])
         for view in VIEWS:
             conn.execute("SELECT * FROM " + view + " LIMIT 0")
+        conn.execute("PRAGMA user_version = 1")
         return counts
     except (OSError, UnicodeError, csv.Error, sqlite3.Error) as exc:
         message = getattr(exc, "strerror", None) or str(exc)
@@ -407,3 +424,19 @@ def register(subparsers):
         command.add_argument("--require-fresh", action="store_true")
     for command in (create, select, ages):
         command.set_defaults(handler=_command)
+
+
+def verify_post(root, item, channel, url, published, now):
+    """Check the current exports even if an earlier warehouse snapshot remains on disk."""
+    with closing(sqlite3.connect("")) as conn:
+        _import_snapshot(conn, root)
+        matches = conn.execute(
+            "SELECT channel, url, published_at FROM posts WHERE queue_id = ?", (item,)
+        ).fetchall()
+        loaded = _source_load(conn, "posts")
+    if len(matches) != 1 or matches[0][:2] != (channel, url) or parse_time(matches[0][2]) != published:
+        raise MktgError(
+            f"{item} needs one matching receipt in posts.csv. Ask the channel owner to verify publication."
+        )
+    if not loaded or not published <= parse_time(loaded) <= now:
+        raise MktgError("Check the posts export timestamp against publication and the workspace clock.")

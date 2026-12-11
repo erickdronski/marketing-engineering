@@ -71,4 +71,8 @@ mktgkit queue incident Q-0001 --note "The live link pointed to last season's boo
 
 An incident flags the item. If its action and channel currently have automatic permission, their mode drops to per-item approval. Record the correction under a fresh review. To abandon a draft prior to delivery, use `mktgkit queue withdraw Q-0001 --reason "The offer has ended."`
 
+For example, if the booking page has an incident, a post linking to that page and a reminder depending on that post both go on hold. The queue preserves their recorded decisions. Run `mktgkit queue list` or regenerate the HTML board to see which item blocked them. JSON output includes `hold_reason` on affected items. The gate rechecks the entire dependency chain before delivery.
+
+For an approved page, resubmit and approve the corrected version. For a page already live, submit the correction as a new item and revise dependent drafts to reference its ID. Run the gate again before using the copy.
+
 See the [permission rules](permissions.md) for the difference between `draft_only`, `approve_each` and `auto`.

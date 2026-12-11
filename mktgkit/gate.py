@@ -18,14 +18,9 @@ def _check(root, item, now, manual=False):
     error = queue.integrity(item, entries)
     if error:
         raise MktgError(error)
-    if item.status in ("live", "sent_back", "withdrawn") or item.fields.get("flagged"):
-        raise MktgError(item.id + " is " + item.status + " or flagged; action unavailable")
-    if any(
-        e.get("item") == item.id
-        and e.get("version") == item.fields["version"]
-        and e.get("event") == "incident"
-        for e in entries
-    ):
+    if item.status in ("live", "sent_back", "withdrawn"):
+        raise MktgError(item.id + " is " + item.status + "; action unavailable")
+    if queue.has_incident(item, entries):
         raise MktgError(item.id + " has a recorded incident")
     if mode == "draft_only" and not manual:
         raise MktgError("draft_only: a person performs this action", exit_code=4)

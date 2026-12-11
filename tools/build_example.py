@@ -81,7 +81,7 @@ def build(destination):
         "Route-planning launch post",
         "content",
         "high",
-        "Monday morning starts with a full board and a crew waiting for its first stop. Compare Wrenfield’s suggested order with your board, then confirm which route the crew should take.",
+        "Monday morning starts with a full board and a crew waiting for its first stop. Compare Wrenfield’s suggested order with your board, then confirm which route the crew should take.\n\nRequest an onboarding session at https://example.org/routes?utm_id=routes-nov&utm_source=linkedin&utm_medium=social",
         ["C-001", "C-002"],
         ["Q-0001"],
     )

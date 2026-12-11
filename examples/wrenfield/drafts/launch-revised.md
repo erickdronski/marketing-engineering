@@ -8,3 +8,5 @@ depends_on: ["Q-0001"]
 batch: "B-001"
 ---
 Monday morning starts with a full board and a crew waiting for its first stop. Compare Wrenfield’s suggested order with your board, then confirm which route the crew should take.
+
+Request an onboarding session at https://example.org/routes?utm_id=routes-nov&utm_source=linkedin&utm_medium=social

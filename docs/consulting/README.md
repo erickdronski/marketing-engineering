@@ -4,6 +4,8 @@ Marketing engineering turns a business question into a workflow someone can run,
 
 Start with a decision the owner makes regularly. Ask them to show you the last time they made it. Follow one real example from the first customer touch to the recorded outcome. The gap you can actually observe makes a better first engagement than a list of tools to install.
 
+For a complete worked engagement, [trace a launch to booked onboarding work](booked-work.md). Inspect the approved copy, verify a fictional delivery receipt and reconcile the contracts that reached sales.
+
 ## Choose the first job
 
 These are fictional engagement designs. The systems, numbers and acceptance criteria are examples you can change with a client.

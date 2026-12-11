@@ -5,7 +5,7 @@ import contextlib
 import os
 import sys
 
-from . import __version__, brain, checks, claims, gate, mcp, queue, scaffold, warehouse, workspace
+from . import __version__, brain, campaign, checks, claims, gate, mcp, queue, scaffold, warehouse, workspace
 from .errors import MktgError
 
 
@@ -26,15 +26,20 @@ def build_parser():
     init.add_argument("target")
     init.add_argument("--name")
     init.add_argument("--example", action="store_true", help="start with the fictional Wrenfield data")
+    init.add_argument(
+        "--after-launch", action="store_true", help="advance --example to the fictional booking review"
+    )
     demo = commands.add_parser("demo", help="replay the fictional engagement offline")
     demo.set_defaults(handler=None)
     commands.add_parser("check", help="validate the whole workspace").set_defaults(handler=checks.handle)
-    for module in (queue, claims, gate, brain, warehouse, mcp):
+    for module in (queue, claims, gate, brain, warehouse, campaign, mcp):
         module.register(commands)
     return parser
 
 
 def _mutating(args):
+    if args.command == "campaign":
+        return bool(args.out)
     if args.command == "claims":
         return args.claim_command == "approve"
     if args.command == "gate":
@@ -61,7 +66,9 @@ def main(argv=None, *, stdout=None, stderr=None, stdin=None, env=None):
             setattr(args, key, value)
         args.review_env = env
         if args.command == "init":
-            target = scaffold.init(args.target, name=args.name, example=args.example)
+            target = scaffold.init(
+                args.target, name=args.name, example=args.example, after_launch=args.after_launch
+            )
             print(f'Created {target.name}. Run mktgkit check --workspace "{args.target}".', file=out)
             return 0
         if args.command == "demo":
