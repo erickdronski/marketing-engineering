@@ -66,7 +66,11 @@ def items(root):
 
 
 def get(root, ref):
-    for item in items(root):
+    return _find(items(root), ref)
+
+
+def _find(current, ref):
+    for item in current:
         if item.id == ref or item.path[6:-3] == ref:
             return item
     raise MktgError("unknown queue item " + ref)
@@ -166,30 +170,79 @@ def audit(root, now):
     entries = ledger.read(root)
     result = []
     current = items(root)
-    ids = {i.id for i in current}
+    by_id = {i.id: i for i in current}
     for item in current:
         error = integrity(item, entries)
         if error:
             result.append(error)
         for dep in claims.string_list(item.fields, "depends_on"):
-            if dep not in ids:
+            if dep not in by_id:
                 result.append(item.id + " has missing dependency " + dep)
+        if item.status == "approved":
+            hold = review_hold(item, by_id, entries)
+            if hold:
+                result.append(item.id + " on hold: " + hold)
         if item.status in ("approved", "in_review"):
             try:
                 enabled_action(root, item.fields)
                 claims.validate(root, item.body, claims.string_list(item.fields, "claims"), now)
             except MktgError as exc:
                 result.append(item.id + ": " + str(exc))
-    for orphan in sorted({e["item"] for e in entries if e.get("event") in STATES and "item" in e} - ids):
+    for orphan in sorted(
+        {e["item"] for e in entries if e.get("event") in STATES and "item" in e} - by_id.keys()
+    ):
         result.append(orphan + " is in the ledger but missing from queue/")
     return result
 
 
+def has_incident(item, entries):
+    return item.fields.get("flagged") or any(
+        e.get("item") == item.id
+        and e.get("version") == item.fields["version"]
+        and e.get("event") == "incident"
+        for e in entries
+    )
+
+
+def review_hold(item, by_id, entries):
+    """A recorded approval can be on hold because a prerequisite changed later."""
+    if has_incident(item, entries):
+        return "this version has an incident"
+    pending = list(claims.string_list(item.fields, "depends_on"))
+    seen = set()
+    while pending:
+        key = pending.pop()
+        if key in seen:
+            continue
+        seen.add(key)
+        dep = by_id.get(key)
+        if not dep or dep.status not in ("approved", "live") or integrity(dep, entries):
+            return "dependency " + key + " needs a valid approval"
+        if has_incident(dep, entries):
+            return "dependency " + key + " has an incident"
+        pending.extend(claims.string_list(dep.fields, "depends_on"))
+    return ""
+
+
 def dependency_check(root, item, entries):
-    for key in claims.string_list(item.fields, "depends_on"):
-        dep = get(root, key)
-        if dep.status not in ("approved", "live") or integrity(dep, entries):
-            raise MktgError("dependency " + key + " needs a valid approval", exit_code=3)
+    by_id = {i.id: i for i in items(root)} if item.fields.get("depends_on") else {}
+    hold = review_hold(item, by_id, entries)
+    if hold:
+        raise MktgError(item.id + " on hold: " + hold, exit_code=3)
+
+
+def review_fields(item, by_id, entries):
+    hold = integrity(item, entries) or review_hold(item, by_id, entries)
+    fields = item.fields.copy()
+    fields.pop("hold_reason", None)
+    if hold:
+        fields["hold_reason"] = hold
+    return fields
+
+
+def display_status(fields):
+    hold = fields.get("hold_reason")
+    return fields["status"] + (" (on hold: " + hold + ")" if hold else "")
 
 
 def record(root, item, now, event, person, **extra):
@@ -285,23 +338,31 @@ def _handle(args, root, now, stdout, stdin):
 
     cmd = args.queue_command
     if cmd in ("list", "show", "render"):
+        entries = ledger.read(root)
+        current = items(root)
+        by_id = {i.id: i for i in current}
         if cmd == "render":
-            board.write(root, args.out, items(root), ledger.read(root))
+            board.write(root, args.out, current, entries)
             print("Wrote " + args.out, file=stdout)
         elif cmd == "show":
-            item = get(root, args.id)
+            item = _find(current, args.id)
+            fields = review_fields(item, by_id, entries)
             print(
-                json.dumps(dict(item.fields, body=item.body), ensure_ascii=False)
+                json.dumps(dict(fields, body=item.body), ensure_ascii=False)
                 if args.format == "json"
-                else item.id + "  " + item.status + "\n" + item.body,
+                else item.id + "  " + display_status(fields) + "\n" + item.body,
                 file=stdout,
             )
         else:
-            rows = [i.fields for i in items(root) if not args.status or i.status == args.status]
+            rows = [
+                review_fields(i, by_id, entries)
+                for i in current
+                if not args.status or i.status == args.status
+            ]
             print(
                 json.dumps(rows, ensure_ascii=False)
                 if args.format == "json"
-                else "\n".join(i["id"] + "  " + i["status"] + "  " + i["title"] for i in rows)
+                else "\n".join(i["id"] + "  " + display_status(i) + "  " + i["title"] for i in rows)
                 or "Queue is empty.",
                 file=stdout,
             )
@@ -337,7 +398,8 @@ def _handle(args, root, now, stdout, stdin):
             gate.incident(root, item, args.note, person, now)
         elif cmd == "mark-live":
             gate.mark_live(root, item, args.url, person, now)
-    print(item.id + "  " + item.status + "  v" + str(item.fields["version"]), file=stdout)
+    status = "incident recorded" if cmd == "incident" else item.status
+    print(item.id + "  " + status + "  v" + str(item.fields["version"]), file=stdout)
     return 0
 
 

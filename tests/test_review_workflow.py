@@ -230,6 +230,54 @@ class ReviewWorkflow(unittest.TestCase):
         self.md(i.path, dict(i.fields, claims=["C-001"]), i.body)
         self.assertIn("metadata", self.denied(1, "gate", "check", "--item", key))
 
+    def test_incident_holds_dependent_approvals_and_delivery_until_a_fresh_review(self):
+        page = self.submit()
+        self.approve(page)
+        self.draft("Read the booking page.", depends_on=[page])
+        post = self.submit()
+        self.approve(post)
+        self.draft("Read the launch post.", depends_on=[post])
+        reminder = self.submit()
+        self.approve(reminder)
+        self.run_cmd("gate", "check", "--item", reminder)
+
+        self.run_cmd("queue", "incident", page, "--note", "The booking form is down.")
+        # Clearing a visible flag does not resolve a recorded incident.
+        item = queue.get(self.root, page)
+        item.fields.pop("flagged")
+        self.md(item.path, item.fields, item.body)
+        self.assertIn(page, self.denied(3, "gate", "check", "--item", post))
+        self.assertIn(page, self.denied(3, "gate", "check", "--item", reminder))
+        self.denied(3, "queue", "mark-live", post, "--url", "https://example.test/post")
+        self.assertIn("on hold", self.run_cmd("queue", "list"))
+        self.assertIn(page, self.run_cmd("queue", "show", reminder))
+        self.run_cmd("queue", "render")
+        board = (self.root / "out/queue.html").read_text(encoding="utf-8")
+        self.assertIn("dependency " + page, board)
+        self.assertTrue(any(reminder in e and page in e for e in queue.audit(self.root, self.now)))
+
+        self.run_cmd("queue", "resubmit", reminder, "drafts/item.md")
+        self.assertIn(page, self.denied(3, "queue", "approve", reminder))
+        self.draft("The booking form is open again.")
+        self.run_cmd("queue", "resubmit", page, "drafts/item.md")
+        self.denied(3, "gate", "check", "--item", post)
+        self.approve(page)
+        self.approve(reminder)
+        self.run_cmd("gate", "check", "--item", reminder)
+        self.assertEqual(queue.audit(self.root, self.now), [])
+
+    def test_live_dependency_incident_blocks_exact_body_check(self):
+        page = self.submit()
+        self.approve(page)
+        self.run_cmd("queue", "mark-live", page, "--url", "https://example.test/booking")
+        self.draft("Read the booking page.", depends_on=[page])
+        post = self.submit()
+        self.approve(post)
+        args = ("gate", "check", "--action", "publish_post", "--channel", "content")
+        self.run_cmd(*args, stdin=io.StringIO("Read the booking page."))
+        self.run_cmd("queue", "incident", page, "--note", "The link expired.")
+        self.assertIn(page, self.denied(3, *args, stdin=io.StringIO("Read the booking page.")))
+
     def test_feedback_accepts_inflected_edits(self):
         # Reviewers write past tense and -ing forms as often as imperatives.
         for text in (

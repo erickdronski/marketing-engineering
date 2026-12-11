@@ -35,6 +35,20 @@ signups | with_campaign_id | share_with_campaign_id
 
 Of 125 synthetic signups, 76 carried a campaign ID. The other 49 stay unattributed. A separate ad-spend export is stale. Those two facts change what a consultant can responsibly say about campaign performance. [Example workspace](examples/wrenfield) · [Warehouse and freshness rules](docs/warehouse.md)
 
+### Trace quote requests to bookings
+
+The separate [lead handoff recipe](recipes/lead-handoff/README.md) matches two CSV exports by request ID. Run it from the same clone.
+
+```sh
+python3 recipes/lead-handoff/reconcile.py \
+  --requests recipes/lead-handoff/example/requests.csv \
+  --bookings recipes/lead-handoff/example/bookings.csv \
+  --start 2026-11-02 --end 2026-11-08 --as-of 2026-11-16 \
+  --out out/lead-handoff-demo
+```
+
+Open `out/lead-handoff-demo/worklist.csv`. Two of three eligible requests booked. R2 needs a dispatch check and R3 needs a source check. A duplicate request and a rescheduled estimate each count once.
+
 ## Build a client workspace
 
 Install in an activated Python virtual environment from the clone. The install provides the command, blank starter and complete worked example. The runtime needs no third-party packages or AI account.

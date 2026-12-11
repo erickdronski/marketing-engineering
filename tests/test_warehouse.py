@@ -55,6 +55,43 @@ class WarehouseTests(unittest.TestCase):
         total = warehouse.query(self.root, "SELECT COUNT(*) FROM signup_sources").rows[0][0]
         self.assertEqual(total, 125, "every signup appears once, with or without a session")
 
+    def test_blank_campaign_ids_do_not_inflate_coverage_or_create_phantom_campaigns(self):
+        path = self.root / "warehouse/seed/signups.csv"
+        with path.open(encoding="utf-8", newline="") as source:
+            rows = list(csv.reader(source))
+        for row in rows[1:]:
+            if not row[3]:
+                row[3] = " \t\u00a0"
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            csv.writer(stream).writerows(rows)
+        warehouse.build(self.root)
+        query = "SELECT * FROM attribution_coverage"
+        self.assertEqual(warehouse.query(self.root, query).rows, [[125, 76, 0.608]])
+        ids = warehouse.query(self.root, "SELECT campaign_id FROM campaign_performance")
+        self.assertTrue(all(row[0].strip() for row in ids.rows))
+
+        # Earlier versions kept whitespace-only IDs in their generated database.
+        with closing(sqlite3.connect(warehouse.db_path(self.root))) as connection:
+            connection.execute("PRAGMA user_version = 0")
+            connection.execute("UPDATE signups SET campaign_id = ' ' WHERE campaign_id IS NULL")
+            connection.commit()
+        with self.assertRaisesRegex(MktgError, "campaign_id"):
+            warehouse.query(self.root, query)
+        warehouse.build(self.root)
+        self.assertEqual(warehouse.query(self.root, query).rows, [[125, 76, 0.608]])
+
+    def test_missing_spend_campaign_id_preserves_last_good_snapshot(self):
+        warehouse.build(self.root)
+        path = self.root / "warehouse/seed/ad_spend.csv"
+        with path.open(encoding="utf-8", newline="") as source:
+            rows = list(csv.reader(source))
+        rows[1][2] = "   "
+        with path.open("w", encoding="utf-8", newline="") as stream:
+            csv.writer(stream).writerows(rows)
+        with self.assertRaisesRegex(MktgError, "campaign_id"):
+            warehouse.build(self.root)
+        self.assertEqual(warehouse.query(self.root, "SELECT count(*) FROM ad_spend").rows, [[96]])
+
     def test_existing_workspace_keeps_its_view_definitions_on_upgrade(self):
         views = self.root / "warehouse/views.sql"
         old = views.read_bytes()
